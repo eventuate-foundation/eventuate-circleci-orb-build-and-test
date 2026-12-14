@@ -15,7 +15,7 @@ parameters:
   gradle_cache_command:
     description: gradle command to run before the script, such as one that downloads the dependencies
     type: string
-    default: './gradlew testClasses'
+    default: './gradlew testClasses --parallel'
   maven_cache_command:
     description: maven command to run before the script, such as one that downloads the dependencies
     type: string
