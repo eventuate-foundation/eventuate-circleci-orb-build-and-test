@@ -1,0 +1,45 @@
+description: >
+  Restores the Gradle and Maven dependency cache, and optionally the job's Gradle build cache.
+  Use it with save-gradle-cache, which saves them after the build.
+parameters:
+  checksum_files:
+    description: the files whose contents identify the dependencies, such as the files that hold the dependency versions
+    type: string
+    default: 'gradle.properties gradle/wrapper/gradle-wrapper.properties'
+  restore_cache_prefix:
+    description: deprecated, use the job's cache parameter instead. Set to a random value to stop the caches being restored
+    type: string
+    default: ''
+  gradle_build_cache:
+    description: restore the job's Gradle build cache, and enable Gradle's build cache for every build
+    type: boolean
+    default: false
+steps:
+  - run:
+      name: create checksum file
+      environment:
+        CHECKSUM_FILES: << parameters.checksum_files >>
+      command: <<include(scripts/create-checksum-file.sh)>>
+  - restore_cache:
+      name: restore dependency cache
+      keys:
+        - << parameters.restore_cache_prefix >>gradle-deps-v1_{{ checksum "/tmp/files_to_checksum" }}
+        - << parameters.restore_cache_prefix >>gradle-deps-v1_
+  - run:
+      name: refresh dependencies if requested
+      command: <<include(scripts/refresh-dependencies.sh)>>
+  - when:
+      condition: << parameters.gradle_build_cache >>
+      steps:
+        # The job name identifies the job's variant. The parts are separated by _, because job names contain -
+        - restore_cache:
+            name: restore Gradle build cache
+            keys:
+              - << parameters.restore_cache_prefix >>gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_{{ .Branch }}_{{ .Revision }}
+              - << parameters.restore_cache_prefix >>gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_{{ .Branch }}_
+              - << parameters.restore_cache_prefix >>gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_master_
+              - << parameters.restore_cache_prefix >>gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_main_
+              - << parameters.restore_cache_prefix >>gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_
+        - run:
+            name: enable Gradle build cache
+            command: <<include(scripts/enable-gradle-build-cache.sh)>>

@@ -16,12 +16,47 @@ workflows:
           project_name: test-orb
           script: ./build-and-test-all-example.sh
           filters: *filters
+          post-steps:
+            - run:
+                name: check test results keep their paths, and the build cache is not enabled
+                command: |
+                  test -f "$HOME/junit/build/test-results/test/TEST-FooTest.xml"
+                  ! grep -q org.gradle.caching ~/.gradle/gradle.properties 2> /dev/null
       - eventuate-gradle-build-and-test/build-and-test:
           name: test-build-and-test-arm
           machine_image: ubuntu-2204:2024.01.1
           resource_class: arm.large
           project_name: test-orb
           script: SOME_ENV_VAR=xxx ./build-and-test-all-example.sh
+          filters: *filters
+      - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-build-cache
+          project_name: test-orb
+          gradle_build_cache: true
+          script: ./build-and-test-all-example.sh
+          filters: *filters
+          post-steps:
+            - run:
+                name: check the Gradle build cache is enabled and used
+                command: |
+                  grep -q org.gradle.caching=true ~/.gradle/gradle.properties
+                  test -n "$(ls -A ~/.gradle/caches/build-cache-1)"
+      - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-no-cache
+          project_name: test-orb
+          cache: false
+          script: ./build-and-test-all-example.sh
+          filters: *filters
+          post-steps:
+            - run:
+                name: check test results are saved without the cache
+                command: |
+                  test -f "$HOME/junit/build/test-results/test/TEST-FooTest.xml"
+      - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-restore-cache-prefix
+          project_name: test-orb
+          restore_cache_prefix: deprecated-but-accepted
+          script: ./build-and-test-all-example.sh
           filters: *filters
       - orb-tools/pack:
           filters: *filters
@@ -32,6 +67,9 @@ workflows:
           requires:
             - test-build-and-test
             - test-build-and-test-arm
+            - test-build-and-test-build-cache
+            - test-build-and-test-no-cache
+            - test-build-and-test-restore-cache-prefix
             - orb-tools/pack
           context: orb-publishing
           filters:

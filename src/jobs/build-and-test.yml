@@ -13,29 +13,39 @@ parameters:
     type: string
     default: 'medium'
   gradle_cache_command:
-    description: gradle command to run
+    description: gradle command to run before the script, such as one that downloads the dependencies
     type: string
     default: './gradlew testClasses'
   maven_cache_command:
-    description: maven command to run
+    description: maven command to run before the script, such as one that downloads the dependencies
     type: string
     default: ''
   project_name:
-    description: name of project
+    description: the directory, under the home directory, that the project is checked out into
     type: string
     default: 'eventuate-examples-java-spring-todo-list'
   checksum_files:
-    description: files to checksum
+    description: the files whose contents identify the dependencies, such as the files that hold the dependency versions
     type: string
     default: 'gradle.properties gradle/wrapper/gradle-wrapper.properties'
   restore_cache_prefix:
-    description: set to random value to disable cache restoration
+    description: deprecated, use cache instead. Set to a random value to stop the caches being restored
     type: string
     default: ''
   java_version_to_install:
-    description: java version to install, default is 11
+    description: the Java version to install, such as 17
     type: string
     default: '11'
+  cache:
+    description: restore and save the Gradle and Maven dependency cache
+    type: boolean
+    default: true
+  gradle_build_cache:
+    description: >
+      restore and save the job's Gradle build cache, keyed by the job name, branch and revision,
+      and enable Gradle's build cache for every build. Use it only when every test task declares what its result depends on
+    type: boolean
+    default: false
 machine:
   image: <<parameters.machine_image>>
   docker_layer_caching: true
@@ -49,43 +59,36 @@ steps:
   - checkout
   - run:
       name: install java
-      command: <<include(scripts/install-java-11.sh)>>
+      command: <<include(scripts/install-java.sh)>>
       environment:
         JAVA_VERSION_TO_INSTALL: <<parameters.java_version_to_install>>
-  - run:
-      name: create checksum file
-      command: cat << parameters.checksum_files >> > /tmp/files_to_checksum
-  - restore_cache:
-      keys:
-        - << parameters.restore_cache_prefix >><< parameters.project_name >>-{{ checksum "/tmp/files_to_checksum" }}
-        - << parameters.restore_cache_prefix >><< parameters.project_name >>-
+  - when:
+      condition: << parameters.cache >>
+      steps:
+        - restore-gradle-cache:
+            checksum_files: << parameters.checksum_files >>
+            restore_cache_prefix: << parameters.restore_cache_prefix >>
+            gradle_build_cache: << parameters.gradle_build_cache >>
   - run:
       name: populate cache
       environment:
         MAVEN_CACHE_COMMAND: <<parameters.maven_cache_command>>
         GRADLE_CACHE_COMMAND: <<parameters.gradle_cache_command>>
       command: <<include(scripts/populate-cache.sh)>>
-  - save_cache:
-      paths:
-        - ~/.gradle
-        - ~/.m2
-      key: << parameters.project_name >>-{{ checksum "/tmp/files_to_checksum" }}
   - run:
       name: build
       environment:
         SCRIPT_TO_RUN: <<parameters.script>>
       command: <<include(scripts/run-script.sh)>>
-  - run:
-      name: Save test results
-      command: <<include(scripts/save-test-results.sh)>>
-      when: always
+  - when:
+      condition: << parameters.cache >>
+      steps:
+        - save-gradle-cache:
+            gradle_build_cache: << parameters.gradle_build_cache >>
+  - save-test-results
   - run:
       name: Print container logs
       command: <<include(scripts/print-container-logs.sh)>>
       when: always
-  - store_test_results:
-      path: ~/junit
-  - store_artifacts:
-      path: ~/junit
   - store_artifacts:
       path: ~/container-logs

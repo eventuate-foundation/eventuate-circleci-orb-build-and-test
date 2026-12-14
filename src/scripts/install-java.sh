@@ -8,13 +8,14 @@ for i in $(seq 1 $max_retries); do
   echo "Attempt #$i of $max_retries:"
   (curl -s "https://get.sdkman.io" | bash) && break || echo "Failed. Retrying..."
 
-  if [ $i -eq $max_retries ]; then
+  if [ "$i" -eq "$max_retries" ]; then
     echo "All attempts failed. Exiting."
     exit 1
   fi
   sleep 3
 done
 
+# shellcheck source=/dev/null
 source "/home/circleci/.sdkman/bin/sdkman-init.sh"
 
 JAVA_IDENTIFIER_TO_INSTALL="$(sdk list java | grep -E " ${JAVA_VERSION_TO_INSTALL}[0-9.]*-amzn" | head -1 | sed -e 's/.*| *//')"

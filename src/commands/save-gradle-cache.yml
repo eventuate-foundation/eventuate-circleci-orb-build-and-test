@@ -1,0 +1,28 @@
+description: >
+  Saves the Gradle and Maven dependency cache, and optionally the job's Gradle build cache, after the build, even when it fails.
+  Use it after restore-gradle-cache, which creates the checksum file that the dependency cache's key uses.
+parameters:
+  gradle_build_cache:
+    description: save the job's Gradle build cache
+    type: boolean
+    default: false
+steps:
+  - save_cache:
+      name: save dependency cache
+      key: gradle-deps-v1_{{ checksum "/tmp/files_to_checksum" }}
+      paths:
+        - ~/.gradle/caches/modules-2
+        # Gradle's record of when each cached file was last used, which its cleanup of unused files needs
+        - ~/.gradle/caches/journal-1
+        - ~/.gradle/wrapper
+        - ~/.m2/repository
+      when: always
+  - when:
+      condition: << parameters.gradle_build_cache >>
+      steps:
+        - save_cache:
+            name: save Gradle build cache
+            key: gradle-build-cache-v1_{{ .Environment.CIRCLE_JOB }}_{{ .Branch }}_{{ .Revision }}
+            paths:
+              - ~/.gradle/caches/build-cache-1
+            when: always

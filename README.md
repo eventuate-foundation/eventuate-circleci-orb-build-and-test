@@ -5,11 +5,20 @@
 
 
 
-A project template for Orbs.
+The `eventuate_io/eventuate-gradle-build-and-test` orb's `build-and-test` job installs Java, runs a project's build-and-test script on a machine executor, and saves its test results and container logs.
 
-This repository is designed to be automatically ingested and modified by the CircleCI CLI's `orb init` command.
+## Caching
 
-_**Edit this area to include a custom title and description.**_
+The job restores and saves two CircleCI caches:
+
+* **The dependency cache**: `~/.gradle/caches/modules-2`, `~/.gradle/caches/journal-1`, `~/.gradle/wrapper` and `~/.m2/repository`. Its key is the checksum of `checksum_files` and the current ISO week, so each week's first job saves a new cache, which starts from the previous one. It is saved after the build, even when the build fails. Set `cache: false` to use no cache.
+* **The Gradle build cache**, only with `gradle_build_cache: true`: `~/.gradle/caches/build-cache-1`, keyed by the job name, the branch and the revision, and Gradle's build cache is enabled for every build. Use it only when every test task declares what its result depends on, such as its environment and the container images it tests against.
+
+To run builds with fresh dependencies, without changing the project's configuration, set the project's `REFRESH_DEPENDENCIES` environment variable to `true`, for example with `circleci envvar set REFRESH_DEPENDENCIES true --project gh/<org>/<repo>`, and rerun the workflow. Each job then deletes the restored dependency cache before the build, so every dependency is downloaded again. Delete the variable afterwards, with `circleci envvar delete REFRESH_DEPENDENCIES --project gh/<org>/<repo>`, or every build keeps downloading every dependency.
+
+The `restore-gradle-cache`, `save-gradle-cache` and `save-test-results` commands let a project that defines its own job use the same steps.
+
+`save-test-results` copies each `build/test-results/**/*.xml` file to `~/junit`, keeping its path, so files with the same name from different subprojects or test tasks don't overwrite each other.
 
 ---
 

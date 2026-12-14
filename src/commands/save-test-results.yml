@@ -1,0 +1,11 @@
+description: >
+  Copies the JUnit XML files in build/test-results to ~/junit, keeping their paths, even when the build fails, and stores them as test results and artifacts.
+steps:
+  - run:
+      name: Save test results
+      command: <<include(scripts/save-test-results.sh)>>
+      when: always
+  - store_test_results:
+      path: ~/junit
+  - store_artifacts:
+      path: ~/junit

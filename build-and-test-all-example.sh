@@ -1,6 +1,6 @@
 #! /bin/bash -e
 
-./gradlew assemble
+./gradlew build
 
 # Create a container to for print-container-logs.sh
 
