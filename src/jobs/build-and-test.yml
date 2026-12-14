@@ -57,11 +57,32 @@ environment:
   TERM: dumb
 steps:
   - checkout
+  - when:
+      condition: << parameters.cache >>
+      steps:
+        - run:
+            name: create Java cache key file
+            command: <<include(scripts/create-java-cache-key-file.sh)>>
+            environment:
+              JAVA_VERSION_TO_INSTALL: <<parameters.java_version_to_install>>
+        # The exact key only: a cache from an earlier week would hold an older patch release
+        - restore_cache:
+            name: restore Java cache
+            keys:
+              - << parameters.restore_cache_prefix >>sdkman-v1_{{ checksum "/tmp/java_cache_key" }}
   - run:
       name: install java
       command: <<include(scripts/install-java.sh)>>
       environment:
         JAVA_VERSION_TO_INSTALL: <<parameters.java_version_to_install>>
+  - when:
+      condition: << parameters.cache >>
+      steps:
+        - save_cache:
+            name: save Java cache
+            key: sdkman-v1_{{ checksum "/tmp/java_cache_key" }}
+            paths:
+              - ~/.sdkman
   - when:
       condition: << parameters.cache >>
       steps:
