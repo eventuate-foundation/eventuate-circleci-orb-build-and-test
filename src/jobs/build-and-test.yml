@@ -33,9 +33,11 @@ parameters:
     type: string
     default: ''
   java_version_to_install:
-    description: the Java version to install, such as 17
+    description: >
+      the Java version to use, such as 17. The machine's Java is used when its major version matches,
+      otherwise Amazon Corretto is installed with SDKMAN
     type: string
-    default: '11'
+    default: '17'
   cache:
     description: restore and save the Gradle and Maven dependency cache
     type: boolean

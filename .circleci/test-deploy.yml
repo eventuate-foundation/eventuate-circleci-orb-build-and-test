@@ -53,6 +53,19 @@ workflows:
                 command: |
                   test -f "$HOME/junit/build/test-results/test/TEST-FooTest.xml"
       - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-java-21
+          project_name: test-orb
+          java_version_to_install: '21'
+          script: ./build-and-test-all-example.sh
+          filters: *filters
+          post-steps:
+            - run:
+                name: check Corretto 21 was installed with SDKMAN
+                command: |
+                  source "$HOME/.sdkman/bin/sdkman-init.sh"
+                  java -version 2>&1 | grep -q 'version "21'
+                  java -version 2>&1 | grep -q Corretto
+      - eventuate-gradle-build-and-test/build-and-test:
           name: test-build-and-test-restore-cache-prefix
           project_name: test-orb
           restore_cache_prefix: deprecated-but-accepted
@@ -69,6 +82,7 @@ workflows:
             - test-build-and-test-arm
             - test-build-and-test-build-cache
             - test-build-and-test-no-cache
+            - test-build-and-test-java-21
             - test-build-and-test-restore-cache-prefix
             - orb-tools/pack
           context: orb-publishing
