@@ -33,16 +33,14 @@ The `restore-gradle-cache`, `save-gradle-cache` and `save-test-results` commands
 We welcome [issues](https://github.com/eventuate-foundation/eventuate-circleci-orb-build-and-test/issues) to and [pull requests](https://github.com/eventuate-foundation/eventuate-circleci-orb-build-and-test/pulls) against this repository!
 
 ### How to Publish An Update
-1. Merge pull requests with desired changes to the main branch.
-    - For the best experience, squash-and-merge and use [Conventional Commit Messages](https://conventionalcommits.org/).
-2. Find the current version of the orb.
-    - You can run `circleci orb info eventuate_io/eventuate-gradle-build-and-test | grep "Latest"` to see the current version.
-3. Create a [new Release](https://github.com/eventuate-foundation/eventuate-circleci-orb-build-and-test/releases/new) on GitHub.
-    - Click "Choose a tag" and _create_ a new [semantically versioned](http://semver.org/) tag. (ex: v1.0.0)
-      - We will have an opportunity to change this before we publish if needed after the next step.
-4.  Click _"+ Auto-generate release notes"_.
-    - This will create a summary of all of the merged pull requests since the previous release.
-    - If you have used _[Conventional Commit Messages](https://conventionalcommits.org/)_ it will be easy to determine what types of changes were made, allowing you to ensure the correct version tag is being published.
-5. Now ensure the version tag selected is semantically accurate based on the changes included.
-6. Click _"Publish Release"_.
-    - This will push a new tag and trigger your publishing pipeline on CircleCI.
+1. Push the changes to the `main` branch, and wait for its CircleCI pipeline to pass. It publishes a development version of the orb, `dev:<commit sha>`, and runs the test jobs in `.circleci/test-deploy.yml` against it.
+2. Find the current version of the orb:
+    ```bash
+    circleci orb get eventuate_io/eventuate-gradle-build-and-test | grep "Latest Version"
+    ```
+3. Create a GitHub release with the next [semantic version](http://semver.org/) tag, such as `v0.2.13`, and release notes generated from the commits since the previous release:
+    ```bash
+    gh release create v0.2.13 --repo eventuate-foundation/eventuate-circleci-orb-build-and-test --target main --generate-notes
+    ```
+    - This pushes the tag, which triggers the CircleCI pipeline that runs the test jobs again and publishes the version to the orb registry.
+4. Wait for that pipeline to pass, and check that `circleci orb get eventuate_io/eventuate-gradle-build-and-test` shows the new version as the latest.
