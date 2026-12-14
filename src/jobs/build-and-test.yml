@@ -71,7 +71,7 @@ steps:
         - restore_cache:
             name: restore Java cache
             keys:
-              - << parameters.restore_cache_prefix >>sdkman-v1_{{ checksum "/tmp/java_cache_key" }}
+              - << parameters.restore_cache_prefix >>sdkman-v2_{{ checksum "/tmp/java_cache_key" }}
   - run:
       name: install java
       command: <<include(scripts/install-java.sh)>>
@@ -82,7 +82,7 @@ steps:
       steps:
         - save_cache:
             name: save Java cache
-            key: sdkman-v1_{{ checksum "/tmp/java_cache_key" }}
+            key: sdkman-v2_{{ checksum "/tmp/java_cache_key" }}
             paths:
               - ~/.sdkman
   - when:
