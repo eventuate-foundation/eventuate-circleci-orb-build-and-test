@@ -28,7 +28,8 @@ docker version
 
 echo DOCKER-COMPOSE:
 
-docker-compose version
+# A container image may have only the Compose plugin
+docker-compose version || docker compose version
 
 echo IMAGE ARCHITECTURES
 

@@ -85,6 +85,34 @@ workflows:
           restore_cache_prefix: deprecated-but-accepted
           script: ./build-and-test-all-example.sh
           filters: *filters
+      - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-container
+          executor: container
+          resource_class: medium
+          project_name: test-orb
+          script: ./build-and-test-all-example.sh
+          filters: *filters
+          post-steps:
+            - run:
+                name: check the job ran in a container, with a remote Docker engine of its platform
+                command: |
+                  test -f /.dockerenv
+                  test "$(docker version --format '{{.Server.Arch}}')" = amd64
+                  test -f "$HOME/junit/build/test-results/test/TEST-FooTest.xml"
+      - eventuate-gradle-build-and-test/build-and-test:
+          name: test-build-and-test-container-arm
+          executor: container
+          resource_class: arm.medium
+          project_name: test-orb
+          script: ./build-and-test-all-example.sh
+          filters: *filters
+          post-steps:
+            - run:
+                name: check the job ran in a container, with a remote Docker engine of its platform
+                command: |
+                  test -f /.dockerenv
+                  test "$(docker version --format '{{.Server.Arch}}')" = arm64
+                  test -f "$HOME/junit/build/test-results/test/TEST-FooTest.xml"
       - orb-tools/pack:
           filters: *filters
       - orb-tools/publish:
@@ -99,6 +127,8 @@ workflows:
             - test-build-and-test-java-21
             - test-build-and-test-java-21-arm
             - test-build-and-test-restore-cache-prefix
+            - test-build-and-test-container
+            - test-build-and-test-container-arm
             - orb-tools/pack
           context: orb-publishing
           filters:

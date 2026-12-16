@@ -1,0 +1,13 @@
+description: >
+  A container, whose job uses a remote Docker engine of the same CPU architecture. Used by the build-and-test job's container executor.
+  Takes the job's machine_image parameter only so that the job can pass the same parameters to either executor.
+parameters:
+  machine_image:
+    type: string
+  docker_image:
+    type: string
+  resource_class:
+    type: string
+docker:
+  - image: << parameters.docker_image >>
+resource_class: << parameters.resource_class >>

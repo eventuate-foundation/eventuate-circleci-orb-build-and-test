@@ -4,10 +4,22 @@ parameters:
   script:
     description: the script to execute
     type: string
+  executor:
+    description: >
+      machine, the default, runs the job on a machine. container runs it in the docker_image container, with a remote Docker engine
+      of the same CPU architecture, for a job that builds and pushes images. The tests of a container job can't reach the containers
+      that the remote engine runs, so a job whose tests use Docker Compose or Testcontainers must use machine
+    type: enum
+    enum: [machine, container]
+    default: machine
   machine_image:
-    description: machine image
+    description: the machine image, used by the machine executor
     type: string
     default: 'ubuntu-2204:2024.01.1'
+  docker_image:
+    description: the image of the container, used by the container executor. It must have a JDK, and be published for the resource class's platform
+    type: string
+    default: 'cimg/openjdk:17.0.13'
   resource_class:
     description: the resource class
     type: string
@@ -48,10 +60,11 @@ parameters:
       and enable Gradle's build cache for every build. Use it only when every test task declares what its result depends on
     type: boolean
     default: false
-machine:
-  image: <<parameters.machine_image>>
-  docker_layer_caching: true
-resource_class: <<parameters.resource_class>>
+executor:
+  name: << parameters.executor >>
+  machine_image: << parameters.machine_image >>
+  docker_image: << parameters.docker_image >>
+  resource_class: << parameters.resource_class >>
 working_directory: ~/<< parameters.project_name >>
 environment:
   # Customize the JVM maximum heap limit
@@ -59,6 +72,11 @@ environment:
   TERM: dumb
 steps:
   - checkout
+  - when:
+      condition:
+        equal: [container, << parameters.executor >>]
+      steps:
+        - setup_remote_docker
   - when:
       condition: << parameters.cache >>
       steps:
