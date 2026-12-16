@@ -86,7 +86,7 @@ workflows:
           script: ./build-and-test-all-example.sh
           filters: *filters
       - eventuate-gradle-build-and-test/build-and-test:
-          name: test-build-and-test-container
+          name: test-build-and-test-container-intel
           executor: container
           resource_class: medium
           project_name: test-orb
@@ -127,7 +127,7 @@ workflows:
             - test-build-and-test-java-21
             - test-build-and-test-java-21-arm
             - test-build-and-test-restore-cache-prefix
-            - test-build-and-test-container
+            - test-build-and-test-container-intel
             - test-build-and-test-container-arm
             - orb-tools/pack
           context: orb-publishing
